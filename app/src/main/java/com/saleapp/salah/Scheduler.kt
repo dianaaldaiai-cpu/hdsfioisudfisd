@@ -25,7 +25,12 @@ object Scheduler {
     private fun set(ctx: Context, at: Long, pi: PendingIntent) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val show = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), FLAGS)
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
+        try {
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi)
+        } catch (e: SecurityException) {
+            // No exact-alarm permission on this device: fall back to an approximate alarm instead of crashing.
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } catch (e2: SecurityException) { }
+        }
     }
 
     fun scheduleAll(ctx: Context) {
